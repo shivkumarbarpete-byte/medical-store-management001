@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+build/
+**/dist/
+**/build/
+
+# Test coverage
+coverage/
+**/coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files (keep .env.example)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Private prescription uploads & storage
+private_uploads/
+**/private_uploads/
+uploads/
+**/uploads/
+
+# Database backups
+backups/
+**/backups/
+*.archive
+*.dump
+*.gz
+
+# OS & editor files
+.DS_Store
+Thumbs.db
