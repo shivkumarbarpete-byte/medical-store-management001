@@ -15,7 +15,10 @@
   - Added `deliveryPersonId`, `assignedAt`, `deliveryOtpHash`, `deliveryOtpCipher` (AES-256-GCM encrypted, decrypted only for the order's customer), `deliveryOtpAttempts`, `deliveryOtpExpiresAt`, `codCollectedAmount`, `codCollectedAt`, `deliveredAt` to `Order.model.js`.
   - Implemented `delivery.service.js`, `delivery.validator.js`, `delivery.controller.js`, `delivery.routes.js` (same-branch assignment check, delivery-person isolation, 6-digit OTP with max 5 attempts, COD collection record, and atomic stock deduction on `DELIVERED`).
   - Updated `StoreOrdersPage.jsx`, `CustomerOrderPage.jsx`, `DashboardPage.jsx`, `App.jsx`, and added `DeliveryPage.jsx` (30s auto-refresh).
-  - Added `server/src/tests/delivery.test.js` using isolated `MongoMemoryReplSet` test DB.
+- **Delivery UX Fix (`fix-delivery-ux` branch):**
+  - Added clear empty-delivery-partner alert (with Owner link to `/owner/staff`) on `StoreOrdersPage.jsx`.
+  - Added `Meri Assigned Deliveries` list directly on `DashboardPage.jsx` for `Delivery` role.
+  - Added `delivery-persons` branch-scoping & role access assertions in `delivery.test.js`.
 
 ## Done
 - Read `docs/SPEC.md` and inspected `legacy/index.html`.

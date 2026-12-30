@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -216,49 +217,60 @@ export default function StoreOrdersPage() {
                   </button>
                 )}
                 {o.status === 'PACKED' && ['Owner', 'Staff'].includes(user?.role) && (
-                  <>
-                    <select
-                      aria-label={`Select delivery person for ${o.orderNumber}`}
-                      style={{
-                        padding: '0.45rem',
-                        borderRadius: 6,
-                        border: '1px solid var(--border)',
-                      }}
-                      value={selectedDelivery[o._id] || ''}
-                      onChange={(e) =>
-                        setSelectedDelivery({ ...selectedDelivery, [o._id]: e.target.value })
-                      }
-                    >
-                      <option value="">-- Select Delivery Person --</option>
-                      {deliveryPersons.map((dp) => (
-                        <option key={dp._id} value={dp._id}>
-                          {dp.name} ({dp.phone})
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={!selectedDelivery[o._id] || actionId === o._id}
-                      onClick={async () => {
-                        setActionId(o._id);
-                        try {
-                          await api.post(
-                            `/stores/${selectedStoreId}/orders/${o._id}/assign-delivery`,
-                            { deliveryPersonId: selectedDelivery[o._id] }
-                          );
-                          showSuccess('Delivery person assigned & order OUT_FOR_DELIVERY!');
-                          await loadOrders({ silent: true });
-                        } catch (err) {
-                          showError(err, 'Assign delivery failed');
-                        } finally {
-                          setActionId('');
+                  deliveryPersons.length === 0 ? (
+                    <div className="alert alert-error" style={{ marginBottom: 0, width: '100%' }}>
+                      Is branch par koi Delivery partner assign nahi hai.{' '}
+                      {user?.role === 'Owner' ? (
+                        <Link to="/owner/staff">Staff Page se Delivery user add karein</Link>
+                      ) : (
+                        'Owner se is branch ke liye Delivery user assign karne ko kahein.'
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <select
+                        aria-label={`Select delivery person for ${o.orderNumber}`}
+                        style={{
+                          padding: '0.45rem',
+                          borderRadius: 6,
+                          border: '1px solid var(--border)',
+                        }}
+                        value={selectedDelivery[o._id] || ''}
+                        onChange={(e) =>
+                          setSelectedDelivery({ ...selectedDelivery, [o._id]: e.target.value })
                         }
-                      }}
-                    >
-                      {actionId === o._id ? 'Assigning...' : 'Assign Delivery'}
-                    </button>
-                  </>
+                      >
+                        <option value="">-- Select Delivery Person --</option>
+                        {deliveryPersons.map((dp) => (
+                          <option key={dp._id} value={dp._id}>
+                            {dp.name} ({dp.phone})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={!selectedDelivery[o._id] || actionId === o._id}
+                        onClick={async () => {
+                          setActionId(o._id);
+                          try {
+                            await api.post(
+                              `/stores/${selectedStoreId}/orders/${o._id}/assign-delivery`,
+                              { deliveryPersonId: selectedDelivery[o._id] }
+                            );
+                            showSuccess('Delivery person assigned & order OUT_FOR_DELIVERY!');
+                            await loadOrders({ silent: true });
+                          } catch (err) {
+                            showError(err, 'Assign delivery failed');
+                          } finally {
+                            setActionId('');
+                          }
+                        }}
+                      >
+                        {actionId === o._id ? 'Assigning...' : 'Assign Delivery'}
+                      </button>
+                    </>
+                  )
                 )}
               </div>
             </div>

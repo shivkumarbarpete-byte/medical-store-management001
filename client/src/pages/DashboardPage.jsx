@@ -11,6 +11,7 @@ export default function DashboardPage() {
   const { showError } = useToast();
   const [stores, setStores] = useState([]);
   const [stats, setStats] = useState([]);
+  const [assignedDeliveries, setAssignedDeliveries] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -62,7 +63,10 @@ export default function DashboardPage() {
             { label: 'Available Betul Branches', value: allStores.length, to: '/order', cta: 'Order Medicine' }
           );
         } else if (user?.role === 'Delivery') {
-          const delivRes = await api.get('/deliveries/my?limit=1');
+          const delivRes = await api.get('/deliveries/my?limit=10');
+          if (active) {
+            setAssignedDeliveries(delivRes.data?.items || []);
+          }
           cards.push(
             {
               label: 'Meri Deliveries (Assigned Orders)',
@@ -127,6 +131,39 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
+
+          {user?.role === 'Delivery' && (
+            <div className="card" style={{ marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <h3>Meri Assigned Deliveries ({assignedDeliveries.length})</h3>
+                <Link className="btn btn-sm" to="/deliveries">
+                  Deliveries Page Kholein →
+                </Link>
+              </div>
+              {assignedDeliveries.length === 0 ? (
+                <p className="muted" style={{ marginTop: '0.5rem' }}>
+                  Abhi aapko koi delivery assign nahi hui hai.
+                </p>
+              ) : (
+                assignedDeliveries.map((d) => (
+                  <div
+                    key={d._id}
+                    style={{
+                      padding: '0.6rem 0',
+                      borderBottom: '1px solid var(--border)',
+                    }}
+                  >
+                    <strong>{d.orderNumber}</strong> — <span className="badge">{d.status}</span> | ₹
+                    {d.totalAmount} ({d.paymentMethod})
+                    <div className="muted">
+                      {d.customerId?.name || 'Customer'} ({d.deliveryAddress?.phone || d.customerId?.phone || 'N/A'}) —{' '}
+                      {d.deliveryAddress?.line1 || 'N/A'}, {d.deliveryAddress?.city || 'Betul'}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
 
           <h3 style={{ margin: '1rem 0 0.75rem' }}>Hamari Medical Branches (Betul, MP)</h3>
           {stores.length === 0 ? (

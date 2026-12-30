@@ -190,6 +190,16 @@ describe('Delivery Flow: Assignment, Isolation, OTP, COD & Stock Deduction', () 
     expect(b.quantity).toBe(10);
     expect(b.reservedQuantity).toBe(3);
 
+    // Branch delivery-persons list returns only same-branch delivery partner
+    const dpListRes = await staffAgent.get(`/api/v1/stores/${storeA._id}/delivery-persons`);
+    expect(dpListRes.status).toBe(200);
+    expect(dpListRes.body.deliveryPersons).toHaveLength(1);
+    expect(dpListRes.body.deliveryPersons[0]._id).toBe(deliveryA._id.toString());
+
+    // Customer cannot list branch delivery partners or assign delivery
+    const custDpAttempt = await custAgent.get(`/api/v1/stores/${storeA._id}/delivery-persons`);
+    expect(custDpAttempt.status).toBe(403);
+
     // Reject assigning Delivery B (different branch)
     const crossBranchAssign = await staffAgent
       .post(`/api/v1/stores/${storeA._id}/orders/${orderId}/assign-delivery`)
