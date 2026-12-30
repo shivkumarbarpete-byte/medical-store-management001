@@ -7,6 +7,43 @@ const api = axios.create({
   withCredentials: true,
 });
 
+const slowListeners = new Set();
+let pendingCount = 0;
+let slowTimer = null;
+let isSlowActive = false;
+
+const notifySlow = (val) => {
+  if (isSlowActive === val) return;
+  isSlowActive = val;
+  slowListeners.forEach((cb) => cb(val));
+};
+
+export const subscribeSlowRequest = (cb) => {
+  slowListeners.add(cb);
+  cb(isSlowActive);
+  return () => slowListeners.delete(cb);
+};
+
+const startRequestTrack = () => {
+  pendingCount += 1;
+  if (pendingCount === 1 && !slowTimer) {
+    slowTimer = setTimeout(() => {
+      if (pendingCount > 0) notifySlow(true);
+    }, 2500);
+  }
+};
+
+const endRequestTrack = () => {
+  pendingCount = Math.max(0, pendingCount - 1);
+  if (pendingCount === 0) {
+    if (slowTimer) {
+      clearTimeout(slowTimer);
+      slowTimer = null;
+    }
+    notifySlow(false);
+  }
+};
+
 const getCookie = (name) => {
   const match = document.cookie
     .split('; ')
@@ -23,15 +60,33 @@ export const ensureCsrfToken = async () => {
   return token;
 };
 
-api.interceptors.request.use(async (config) => {
-  const method = (config.method || 'get').toLowerCase();
-  if (['post', 'put', 'patch', 'delete'].includes(method)) {
-    const token = await ensureCsrfToken();
-    if (token) {
-      config.headers['X-CSRF-Token'] = token;
+api.interceptors.request.use(
+  async (config) => {
+    startRequestTrack();
+    const method = (config.method || 'get').toLowerCase();
+    if (['post', 'put', 'patch', 'delete'].includes(method)) {
+      const token = await ensureCsrfToken();
+      if (token) {
+        config.headers['X-CSRF-Token'] = token;
+      }
     }
+    return config;
+  },
+  (error) => {
+    endRequestTrack();
+    return Promise.reject(error);
   }
-  return config;
-});
+);
+
+api.interceptors.response.use(
+  (response) => {
+    endRequestTrack();
+    return response;
+  },
+  (error) => {
+    endRequestTrack();
+    return Promise.reject(error);
+  }
+);
 
 export default api;
