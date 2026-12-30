@@ -15,6 +15,7 @@ import InventoryPage from './pages/InventoryPage';
 import BillingPage from './pages/BillingPage';
 import CustomerOrderPage from './pages/CustomerOrderPage';
 import StoreOrdersPage from './pages/StoreOrdersPage';
+import DeliveryPage from './pages/DeliveryPage';
 
 function Navbar() {
   const { user, logout } = useAuth();
@@ -57,6 +58,11 @@ function Navbar() {
               {user.role === 'Customer' && (
                 <NavLink to="/order" onClick={closeMenu}>
                   Order Medicine
+                </NavLink>
+              )}
+              {user.role === 'Delivery' && (
+                <NavLink to="/deliveries" onClick={closeMenu}>
+                  My Deliveries
                 </NavLink>
               )}
               {['Owner', 'Pharmacist', 'Staff'].includes(user.role) && (
@@ -179,6 +185,14 @@ export default function App() {
                 element={
                   <ProtectedRoute roles={['Owner', 'Pharmacist', 'Staff']}>
                     <StoreOrdersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/deliveries"
+                element={
+                  <ProtectedRoute roles={['Delivery']}>
+                    <DeliveryPage />
                   </ProtectedRoute>
                 }
               />

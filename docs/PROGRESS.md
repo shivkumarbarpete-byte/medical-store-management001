@@ -1,8 +1,21 @@
 # Project Progress
 
 ## Current Status
-- **Current Phase:** Phase 4 — Completed & Verified (**17/17** tests passing across Phases 1–4)
-- **Current Step:** Ready for Phase 5 Plan approval
+- **Current Phase:** Delivery Flow (`delivery-flow` branch) — Backend, Frontend & Tests Implemented
+- **Current Step:** Running `npm test` and `client` build verification
+
+## Done
+- Read `docs/SPEC.md` and inspected `legacy/index.html`.
+- Created `docs/RULES.md` and `docs/PROGRESS.md`.
+- **Phase 1 (Steps 1–8):** Completed & verified (**5/5** Jest + Supertest tests passing).
+- **Phase 2 (Steps 1–7):** Completed & verified (**3/3** Jest + Supertest tests passing).
+- **Phase 3 (Steps 1–5):** Completed & verified (**5/5** Jest + Supertest tests passing).
+- **Phase 4 (Steps 1–6):** Completed & verified (**4/4** Jest + Supertest tests passing; **17/17** total).
+- **Delivery Flow (`delivery-flow` branch):**
+  - Added `deliveryPersonId`, `assignedAt`, `deliveryOtpHash`, `deliveryOtpCipher` (AES-256-GCM encrypted, decrypted only for the order's customer), `deliveryOtpAttempts`, `deliveryOtpExpiresAt`, `codCollectedAmount`, `codCollectedAt`, `deliveredAt` to `Order.model.js`.
+  - Implemented `delivery.service.js`, `delivery.validator.js`, `delivery.controller.js`, `delivery.routes.js` (same-branch assignment check, delivery-person isolation, 6-digit OTP with max 5 attempts, COD collection record, and atomic stock deduction on `DELIVERED`).
+  - Updated `StoreOrdersPage.jsx`, `CustomerOrderPage.jsx`, `DashboardPage.jsx`, `App.jsx`, and added `DeliveryPage.jsx` (30s auto-refresh).
+  - Added `server/src/tests/delivery.test.js` using isolated `MongoMemoryReplSet` test DB.
 
 ## Done
 - Read `docs/SPEC.md` and inspected `legacy/index.html`.

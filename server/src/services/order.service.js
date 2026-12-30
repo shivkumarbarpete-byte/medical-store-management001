@@ -9,6 +9,7 @@ const { Prescription, PRESCRIPTION_STATUSES } = require('../models/Prescription.
 const { Order, ORDER_STATUSES, ALLOWED_TRANSITIONS } = require('../models/Order.model');
 const AuditLog = require('../models/AuditLog.model');
 const { ApiError } = require('../middlewares/error.middleware');
+const { decryptOtp } = require('../utils/otpCrypto');
 
 const round2 = (num) => Math.round((num + Number.EPSILON) * 100) / 100;
 const RESERVATION_TTL_MS = 30 * 60 * 1000;
@@ -235,6 +236,19 @@ const transitionOrderStatus = async ({
         );
       }
 
+      if (targetStatus === ORDER_STATUSES.OUT_FOR_DELIVERY) {
+        throw new ApiError(
+          400,
+          'Use the assign-delivery endpoint to move an order to OUT_FOR_DELIVERY'
+        );
+      }
+      if (targetStatus === ORDER_STATUSES.DELIVERED) {
+        throw new ApiError(
+          400,
+          'Use the delivery OTP confirmation endpoint to mark an order DELIVERED'
+        );
+      }
+
       if (targetStatus === ORDER_STATUSES.APPROVED) {
         if (![ROLES.PHARMACIST, ROLES.OWNER].includes(actor.role)) {
           throw new ApiError(403, 'Only a Pharmacist or Owner can approve orders');
@@ -436,12 +450,24 @@ const releaseExpiredReservations = async (actorId = null) => {
   return { releasedCount };
 };
 
+const attachCustomerOtp = (orderDoc) => {
+  const obj = orderDoc.toObject ? orderDoc.toObject() : { ...orderDoc };
+  if (obj.status === ORDER_STATUSES.OUT_FOR_DELIVERY && obj.deliveryOtpCipher) {
+    obj.deliveryOtp = decryptOtp(obj.deliveryOtpCipher);
+  }
+  delete obj.deliveryOtpCipher;
+  delete obj.deliveryOtpHash;
+  return obj;
+};
+
 const listCustomerOrders = async ({ customerId, page = 1, limit = 20 }) => {
   const filter = { customerId };
   const skip = (page - 1) * limit;
-  const [items, total] = await Promise.all([
+  const [rawItems, total] = await Promise.all([
     Order.find(filter)
+      .select('+deliveryOtpCipher')
       .populate('storeId', 'name address phone timings')
+      .populate('deliveryPersonId', 'name phone')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),
@@ -449,7 +475,7 @@ const listCustomerOrders = async ({ customerId, page = 1, limit = 20 }) => {
   ]);
 
   return {
-    items,
+    items: rawItems.map(attachCustomerOtp),
     pagination: {
       page,
       limit,
@@ -484,7 +510,10 @@ const listStoreOrders = async ({ storeId, status, page = 1, limit = 20 }) => {
 };
 
 const getOrderById = async ({ orderId, actor }) => {
-  const order = await Order.findById(orderId).populate('storeId', 'name address phone');
+  const order = await Order.findById(orderId)
+    .select('+deliveryOtpCipher')
+    .populate('storeId', 'name address phone')
+    .populate('deliveryPersonId', 'name phone');
   if (!order) {
     throw new ApiError(404, 'Order not found');
   }
@@ -493,6 +522,7 @@ const getOrderById = async ({ orderId, actor }) => {
     if (order.customerId.toString() !== actor._id.toString()) {
       throw new ApiError(403, 'Access denied to this order');
     }
+    return attachCustomerOtp(order);
   } else if (actor.role !== ROLES.OWNER) {
     const allowed = (actor.assignedStores || []).some(
       (id) => id.toString() === order.storeId._id.toString()
@@ -502,7 +532,10 @@ const getOrderById = async ({ orderId, actor }) => {
     }
   }
 
-  return order;
+  const obj = order.toObject();
+  delete obj.deliveryOtpCipher;
+  delete obj.deliveryOtpHash;
+  return obj;
 };
 
 module.exports = {

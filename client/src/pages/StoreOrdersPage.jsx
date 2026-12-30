@@ -13,6 +13,8 @@ export default function StoreOrdersPage() {
   const [stores, setStores] = useState([]);
   const [selectedStoreId, setSelectedStoreId] = useState('');
   const [orders, setOrders] = useState([]);
+  const [deliveryPersons, setDeliveryPersons] = useState([]);
+  const [selectedDelivery, setSelectedDelivery] = useState({});
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState('');
   const [rejectReasons, setRejectReasons] = useState({});
@@ -42,8 +44,12 @@ export default function StoreOrdersPage() {
     if (!selectedStoreId) return;
     if (!silent) setLoading(true);
     try {
-      const res = await api.get(`/stores/${selectedStoreId}/orders`);
-      const items = res.data.items || [];
+      const [ordRes, dpRes] = await Promise.all([
+        api.get(`/stores/${selectedStoreId}/orders`),
+        api.get(`/stores/${selectedStoreId}/delivery-persons`),
+      ]);
+      const items = ordRes.data.items || [];
+      setDeliveryPersons(dpRes.data.deliveryPersons || []);
       if (seenIdsRef.current.size > 0) {
         const fresh = new Set();
         items.forEach((o) => {
@@ -208,6 +214,51 @@ export default function StoreOrdersPage() {
                   >
                     {actionId === o._id ? 'Updating...' : 'Mark Packed'}
                   </button>
+                )}
+                {o.status === 'PACKED' && ['Owner', 'Staff'].includes(user?.role) && (
+                  <>
+                    <select
+                      aria-label={`Select delivery person for ${o.orderNumber}`}
+                      style={{
+                        padding: '0.45rem',
+                        borderRadius: 6,
+                        border: '1px solid var(--border)',
+                      }}
+                      value={selectedDelivery[o._id] || ''}
+                      onChange={(e) =>
+                        setSelectedDelivery({ ...selectedDelivery, [o._id]: e.target.value })
+                      }
+                    >
+                      <option value="">-- Select Delivery Person --</option>
+                      {deliveryPersons.map((dp) => (
+                        <option key={dp._id} value={dp._id}>
+                          {dp.name} ({dp.phone})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={!selectedDelivery[o._id] || actionId === o._id}
+                      onClick={async () => {
+                        setActionId(o._id);
+                        try {
+                          await api.post(
+                            `/stores/${selectedStoreId}/orders/${o._id}/assign-delivery`,
+                            { deliveryPersonId: selectedDelivery[o._id] }
+                          );
+                          showSuccess('Delivery person assigned & order OUT_FOR_DELIVERY!');
+                          await loadOrders({ silent: true });
+                        } catch (err) {
+                          showError(err, 'Assign delivery failed');
+                        } finally {
+                          setActionId('');
+                        }
+                      }}
+                    >
+                      {actionId === o._id ? 'Assigning...' : 'Assign Delivery'}
+                    </button>
+                  </>
                 )}
               </div>
             </div>

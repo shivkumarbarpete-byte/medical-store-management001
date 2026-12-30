@@ -20,6 +20,7 @@ const inventoryRoutes = require('./routes/inventory.routes');
 const billingRoutes = require('./routes/billing.routes');
 const prescriptionRoutes = require('./routes/prescription.routes');
 const { customerOrderRouter, storeOrderRouter } = require('./routes/order.routes');
+const { storeDeliveryRouter, deliveryPersonRouter } = require('./routes/delivery.routes');
 
 const app = express();
 
@@ -59,6 +60,8 @@ app.use('/api/v1/stores/:storeId', billingRoutes);
 app.use('/api/v1/prescriptions', prescriptionRoutes);
 app.use('/api/v1/orders', customerOrderRouter);
 app.use('/api/v1/stores/:storeId/orders', storeOrderRouter);
+app.use('/api/v1/stores/:storeId', storeDeliveryRouter);
+app.use('/api/v1/deliveries', deliveryPersonRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

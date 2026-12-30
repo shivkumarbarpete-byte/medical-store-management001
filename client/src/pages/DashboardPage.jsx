@@ -62,12 +62,21 @@ export default function DashboardPage() {
             { label: 'Available Betul Branches', value: allStores.length, to: '/order', cta: 'Order Medicine' }
           );
         } else if (user?.role === 'Delivery') {
-          cards.push({
-            label: 'Assigned Branches',
-            value: user.assignedStores?.length || 0,
-            to: null,
-            cta: 'Delivery module coming in Phase 5',
-          });
+          const delivRes = await api.get('/deliveries/my?limit=1');
+          cards.push(
+            {
+              label: 'Meri Deliveries (Assigned Orders)',
+              value: delivRes.data?.pagination?.total ?? 0,
+              to: '/deliveries',
+              cta: 'Open Deliveries',
+            },
+            {
+              label: 'Assigned Branches',
+              value: user.assignedStores?.length || 0,
+              to: '/deliveries',
+              cta: 'View Orders',
+            }
+          );
         }
 
         if (active) setStats(cards);

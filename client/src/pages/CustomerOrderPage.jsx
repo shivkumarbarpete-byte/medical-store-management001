@@ -394,6 +394,14 @@ export default function CustomerOrderPage() {
                 <span className="muted">{new Date(o.createdAt).toLocaleString()}</span>
               </div>
               <OrderTimeline status={o.status} />
+              {o.status === 'OUT_FOR_DELIVERY' && o.deliveryOtp && (
+                <div className="alert alert-success" style={{ marginTop: '0.5rem', marginBottom: '0.35rem' }}>
+                  <strong>Delivery OTP:</strong> <code>{o.deliveryOtp}</code>
+                  {o.deliveryPersonId?.name && (
+                    <span> — Delivery Boy: {o.deliveryPersonId.name} ({o.deliveryPersonId.phone})</span>
+                  )}
+                </div>
+              )}
               {o.rejectionReason && <div className="field-error">Reason: {o.rejectionReason}</div>}
               {['PLACED', 'APPROVED'].includes(o.status) && (
                 <div style={{ marginTop: '0.5rem' }}>

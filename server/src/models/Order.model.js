@@ -157,6 +157,47 @@ const orderSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    deliveryPersonId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    assignedAt: {
+      type: Date,
+      default: null,
+    },
+    deliveryOtpHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    deliveryOtpCipher: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    deliveryOtpAttempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    deliveryOtpExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    codCollectedAmount: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
+    codCollectedAt: {
+      type: Date,
+      default: null,
+    },
+    deliveredAt: {
+      type: Date,
+      default: null,
+    },
     statusHistory: [
       {
         status: { type: String, required: true },
@@ -172,6 +213,7 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
 orderSchema.index({ customerId: 1, createdAt: -1 });
 orderSchema.index({ status: 1, reservationExpiresAt: 1 });
+orderSchema.index({ deliveryPersonId: 1, status: 1, createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
 
